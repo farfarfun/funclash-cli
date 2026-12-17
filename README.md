@@ -22,6 +22,6 @@ For local management use `http://127.0.0.1:8818/#token=<contents of funclash-dat
 | FUNCLASH_WEB | web |
 | FUNCLASH_PANEL_ORIGINS | Same origin. Supply comma-separated exact additional origins such as https://dashboard.example |
 
-Keep the data directory private and outside the Web directory. Keep a separate backup of the encryption key. Moving an encrypted data directory requires specifying the original key. The data includes TLS keys and tokens, plus encrypted profiles and WebDAV credentials. Version 2.1 invalidates older management links and requires configuring WebDAV again with an independent backup passphrase.
+Keep the data directory private and outside the Web directory. It contains TLS keys, tokens, encrypted profiles and WebDAV credentials. Back up the encryption key separately. If the data path changes, set `FUNCLASH_KEY_FILE` to the matching key. Use a separate passphrase for WebDAV backups.
 
-This revision uses the [MIT License](LICENSE). Prior releases retain their original terms.
+The CLI uses the [MIT License](LICENSE).
