@@ -13,3 +13,7 @@ Run `funclash-cli serve` in the extracted bundle to serve the Flutter panel and 
 | FUNCLASH_PANEL_ORIGINS | No additional browser origins. Use comma-separated exact origins such as https://dashboard.example |
 
 For remote access use a trusted HTTPS reverse proxy preserving Host and WebSocket upgrades. Each installation generates its own token. Keep it private and keep the data directory outside the web root.
+
+## License
+
+This revision of the CLI is available under the [MIT License](LICENSE). Earlier releases retain their original terms. The standalone CLI includes the Rust API, service and FunRoute. The full bundle also includes a separately licensed Flutter Web panel. See the panel license and source link in that bundle.
