@@ -1,0 +1,10 @@
+[package]
+name = "funclash-cli"
+version.workspace = true
+edition = "2024"
+publish = false
+
+[dependencies]
+funclash-api = { path = "../funclash-api" }
+anyhow = "1"
+tokio = { version = "1", features = ["rt-multi-thread", "macros"] }
