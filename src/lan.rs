@@ -32,7 +32,7 @@ pub struct Share {
 }
 
 impl Share {
-    pub async fn open(root: &Path, ip: Ipv4Addr, local: &str) -> Result<Self> {
+    pub async fn open(root: &Path, ip: Ipv4Addr, local: &str, admin: bool) -> Result<Self> {
         ensure!(ip.is_private(), "select a private IPv4 address");
         let (address, token) = local
             .strip_prefix("http://")
@@ -82,7 +82,11 @@ impl Share {
             }
         });
         Ok(Self {
-            link: format!("https://{ip}:8818/#token={token}&sha256={pin}"),
+            link: if admin {
+                format!("https://{ip}:8818/#token={token}&sha256={pin}")
+            } else {
+                format!("https://{ip}:8818/#sha256={pin}")
+            },
             _tasks: tasks,
         })
     }

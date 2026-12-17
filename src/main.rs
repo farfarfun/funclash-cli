@@ -29,7 +29,7 @@ async fn main() -> Result<()> {
         Some("api") => None,
         Some("-h" | "--help") => {
             println!(
-                "funclash-cli [serve|api|lan <private-ip>]\nlan      HTTPS API and optional panel on a private IPv4 address\nserve    Serve the Flutter web panel and API\napi      Serve the API only\nEnvironment: FUNCLASH_DATA, FUNCLASH_WEB, FUNCLASH_LISTEN, FUNCLASH_PROXY_PORT, FUNCLASH_PANEL_ORIGINS"
+                "funclash-cli [serve|api|lan <private-ip>]\nlan      HTTPS API and optional panel on a private IPv4 address\nserve    Serve the Flutter web panel and API\napi      Serve the API only\nEnvironment: FUNCLASH_DATA, FUNCLASH_KEY_FILE, FUNCLASH_WEB, FUNCLASH_LISTEN, FUNCLASH_PROXY_PORT, FUNCLASH_PANEL_ORIGINS"
             );
             return Ok(());
         }
@@ -54,12 +54,20 @@ async fn managed(
     lan_ip: Option<std::net::Ipv4Addr>,
 ) -> Result<()> {
     use std::io::{BufRead, Write};
-    let (tx, rx) = tokio::sync::oneshot::channel();
+    let key = if lan_ip.is_none() && env::var_os("FUNCLASH_KEY_STDIN").is_some() {
+        let mut key = [0; 32];
+        std::io::Read::read_exact(&mut std::io::stdin(), &mut key)?;
+        Some(key)
+    } else {
+        None
+    };
+    let (tx, rx) =
+        tokio::sync::oneshot::channel::<(String, std::sync::Arc<funclash_api::Access>)>();
     let assets = web.join("index.html").is_file().then_some(web);
     let owner = async {
-        let link: String = rx.await?;
+        let (link, access) = rx.await?;
         if let Some(ip) = lan_ip {
-            let shared = lan::Share::open(&root, ip, &link).await?;
+            let shared = lan::Share::open(&root, ip, &link, true).await?;
             let path = root.join("panel.link");
             lan::private_file(&path, shared.link.as_bytes())?;
             eprintln!(
@@ -85,12 +93,13 @@ async fn managed(
         while let Some(command) = commands.recv().await {
             let answer = match command.as_str() {
                 "off" => {
+                    access.clear()?;
                     active = None;
                     "off"
                 }
                 address => match address.parse::<std::net::Ipv4Addr>() {
                     Ok(ip) if active.is_none() => {
-                        active = lan::Share::open(&root, ip, &link).await.ok();
+                        active = lan::Share::open(&root, ip, &link, false).await.ok();
                         active
                             .as_ref()
                             .map_or("error", |server| server.link.as_str())
@@ -103,7 +112,7 @@ async fn managed(
         Ok(())
     };
     tokio::select! {
-        result = funclash_api::managed(root.clone(), assets, port, tx) => result,
+        result = funclash_api::managed(root.clone(), assets, port, tx, key) => result,
         result = owner => result,
     }
 }
